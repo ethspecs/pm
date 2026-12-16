@@ -5,7 +5,7 @@
 - Test transactions will be sent to Hoodi for each EIP using [EELS's `execute remote` command](https://steel.ethereum.foundation/docs/execution-specs/running_tests/execute/remote/), with the exception of the EIPs in the next bullet point.
 - Approximately ~1.47 ETH required for these tests, ~1 ETH of which is the builder deposit made by the EIP-8282 test.
 - The ETH used by each EIP is listed in its section: the seed account balance spent during that EIP's run, including gas, values sent and funds left in test accounts.
-- Tests were run against `https://ethereum-hoodi-rpc.publicnode.com` with `EEST_POLL_INTERVAL=4`, because the public ethPandaOps RPC rate-limited the runs.
+- Tests were run against `https://ethereum-hoodi-rpc.publicnode.com` with `EEST_POLL_INTERVAL=4`, because the public ethPandaOps RPC rate-limited the runs. EIP-7928 was run against `https://hoodi.rpc.ethnodeops.xyz`, because its test needs `eth_getBlockAccessList`, which PublicNode does not serve.
 
 ## EIPs
 
@@ -279,17 +279,44 @@ uv run execute remote --fork=Amsterdam -m mainnet tests/amsterdam/eip7928_block_
 
 #### Transaction Hashes
 
-- Not executed.
+- `test_bal_storage_and_value_mainnet[fork_Amsterdam-state_test]`: [0x632fdf02ff6dc7f88445b184a512e40eba0bcd03603b8d85ab42b9fe9ca1dd30](https://hoodi.etherscan.io/tx/0x632fdf02ff6dc7f88445b184a512e40eba0bcd03603b8d85ab42b9fe9ca1dd30)
+- `test_bal_contract_creation_mainnet[fork_Amsterdam-state_test]`: [0x9d79aeb0e7b3baca8971990aeda107626924a4d64d019833b3af402c0c7f4f91](https://hoodi.etherscan.io/tx/0x9d79aeb0e7b3baca8971990aeda107626924a4d64d019833b3af402c0c7f4f91)
 
 #### ETH Used
 
-N/A (not run)
+0.002006 ETH
 
 #### Outcome
 
-⏸️ NOT RUN
+✅ PASS
 
-- The test verifies the block access list through `eth_getBlockAccessList`, which none of the public Hoodi RPC endpoints tried (PublicNode, dRPC, ethPandaOps) serve.
+- Run separately against `https://hoodi.rpc.ethnodeops.xyz`, which serves `eth_getBlockAccessList`; both tests fetched the block's access list and verified it.
+- Run at commit `3efc24fc8e93fc5cbda33b637af0d7c5babd7895`, which only changes the EIP-7976 and EIP-7981 tests on top of the EELS commit above.
+
+```
+============================= test session starts ==============================
+platform darwin -- Python 3.11.13, pytest-8.4.2, pluggy-1.6.0
+Start seed for EOA: *
+Generating fixtures for: Amsterdam
+execute ref: 3efc24fc8e93fc5cbda33b637af0d7c5babd7895
+Log file: logs/execute-remote-20261216-160958-main.log
+rootdir: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs
+configfile: packages/testing/src/execution_testing/cli/pytest_commands/pytest_ini_files/pytest-execute.ini
+plugins: regex-0.2.0, html-4.1.1, xdist-3.8.0, json-report-1.5.0, metadata-3.1.1, cov-4.1.0, custom-report-1.0.1
+ pytest-regex selected 2 tests to run for regex: .*
+collected 2 items
+
+tests/amsterdam/eip7928_block_level_access_lists/test_eip_mainnet.py ..   [2/2]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/_pytest/config/__init__.py:812
+  /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs/.venv/lib/python3.11/site-packages/_pytest/config/__init__.py:812: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; execution_testing.cli.pytest_commands.plugins.execute.pre_alloc
+    self.import_plugin(arg, consider_entry_points=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- Log file: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs/logs/execute-remote-20261216-160958-main.log -
+=================== 2 passed, 1 warning in 79.66s (0:01:19) ====================
+```
 
 ### - [EIP-7954: Increase Maximum Contract Size](https://eips.ethereum.org/EIPS/eip-7954)
 
