@@ -3,9 +3,9 @@
 ## Summary
 
 - Test transactions will be sent to Hoodi for each EIP using [EELS's `execute remote` command](https://steel.ethereum.foundation/docs/execution-specs/running_tests/execute/remote/), with the exception of the EIPs in the next bullet point.
-- Approximately ~1.47 ETH required for these tests, ~1 ETH of which is the builder deposit made by the EIP-8282 test.
+- Approximately ~1.48 ETH required for these tests, ~1 ETH of which is the builder deposit made by the EIP-8282 test.
 - The ETH used by each EIP is listed in its section: the seed account balance spent during that EIP's run, including gas, values sent and funds left in test accounts.
-- Tests were run against `https://ethereum-hoodi-rpc.publicnode.com` with `EEST_POLL_INTERVAL=4`, because the public ethPandaOps RPC rate-limited the runs. EIP-7928 was run against `https://hoodi.rpc.ethnodeops.xyz`, because its test needs `eth_getBlockAccessList`, which PublicNode does not serve.
+- Tests were run against `https://ethereum-hoodi-rpc.publicnode.com` with `EEST_POLL_INTERVAL=4`, because the public ethPandaOps RPC rate-limited the runs. EIP-7928 was run against `https://hoodi.rpc.ethnodeops.xyz`, because its test needs `eth_getBlockAccessList`, which PublicNode does not serve. EIP-7976 and EIP-7981 were re-run against it after their test fixes.
 
 ## EIPs
 
@@ -388,40 +388,41 @@ uv run execute remote --fork=Amsterdam -m mainnet tests/amsterdam/eip7976_increa
 
 #### Transaction Hashes
 
-- `test_eip_7976[fork_Amsterdam-state_test----type_0_protected]`: [0x55f3dbd1bbe03ab186330d6384374402ac507423f640d8a813ed6c8ba49938c3](https://hoodi.etherscan.io/tx/0x55f3dbd1bbe03ab186330d6384374402ac507423f640d8a813ed6c8ba49938c3)
-- `test_eip_7976[fork_Amsterdam-state_test----type_0_unprotected]`: not sent: the RPC node rejects transactions without EIP-155 replay protection
-- `test_eip_7976[fork_Amsterdam-state_test----type_1]`: [0x35d22cabde08143721ecd2270e38c9b0be2890f8d2235d6c8ad23b96098c0ba3](https://hoodi.etherscan.io/tx/0x35d22cabde08143721ecd2270e38c9b0be2890f8d2235d6c8ad23b96098c0ba3)
-- `test_eip_7976[fork_Amsterdam-state_test----type_2]`: [0xe66e11be831d27659b2f996b630921c16e419b134b3ee4b98aeb6bc7c0b2b0b3](https://hoodi.etherscan.io/tx/0xe66e11be831d27659b2f996b630921c16e419b134b3ee4b98aeb6bc7c0b2b0b3)
-- `test_eip_7976[fork_Amsterdam-state_test----type_3]`: not sent: unwrapped blob transactions are not supported by `execute`
-- `test_eip_7976[fork_Amsterdam-state_test----type_4]`: [0x1ad496b0be09e28d2b5f546571431333bc36175eed1d4998af57aed752a61b77](https://hoodi.etherscan.io/tx/0x1ad496b0be09e28d2b5f546571431333bc36175eed1d4998af57aed752a61b77) (included in block 4224755, after the 60 s wait timeout; status 0)
+- `test_eip_7976[fork_Amsterdam-state_test----type_0_protected]`: [0xd7fe06f1f8e26a6e4ade92da03c1eb00a78fbf784b5aaf65fd6aebb3de69f595](https://hoodi.etherscan.io/tx/0xd7fe06f1f8e26a6e4ade92da03c1eb00a78fbf784b5aaf65fd6aebb3de69f595)
+- `test_eip_7976[fork_Amsterdam-state_test----type_1]`: [0xbc514702ebcc4f77d87e90cf8f04fcb8b29a1cd70eb8c97c2afbacbb1b69be5d](https://hoodi.etherscan.io/tx/0xbc514702ebcc4f77d87e90cf8f04fcb8b29a1cd70eb8c97c2afbacbb1b69be5d)
+- `test_eip_7976[fork_Amsterdam-state_test----type_2]`: [0x36c3f4827e12b9c9dea6629e865299c3ce3d3b80082a06da054369723ce5206d](https://hoodi.etherscan.io/tx/0x36c3f4827e12b9c9dea6629e865299c3ce3d3b80082a06da054369723ce5206d)
+- `test_eip_7976[fork_Amsterdam-state_test----type_3]`: skipped: unwrapped blob transactions are not supported by `execute`
+- `test_eip_7976[fork_Amsterdam-state_test----type_4]`: [0x8e9b9b423ed33610dd19ff1e14ac4b545a5ff9446aff349efd8935c577f42450](https://hoodi.etherscan.io/tx/0x8e9b9b423ed33610dd19ff1e14ac4b545a5ff9446aff349efd8935c577f42450)
 
 #### ETH Used
 
-0.002387 ETH
+0.006463 ETH
 
 #### Outcome
 
-⚠️ PARTIAL: 3/6 passed. None of the failures is a client issue:
+✅ PASS
 
-- `type_0_unprotected`: the RPC node (Geth) only accepts EIP-155 replay-protected transactions over RPC.
-- `type_3`: `execute` rejects unwrapped blob transactions. The test skips this case for `fill` instead of `execute`.
-- `type_4`: the transaction landed after the 60 s wait timeout because two slots were missed. Its status 0 matches EELS: the gas limit equals the calldata floor and leaves no gas for the authorization's state-gas charges, so the top frame runs out of gas.
+- Re-run with the test fixes from [ethereum/execution-specs#4197](https://github.com/ethereum/execution-specs/pull/4197), with `--tx-wait-timeout 180`.
+- `type_0_unprotected` was removed from the test: public RPC nodes reject transactions without EIP-155 replay protection.
+- `type_3` is skipped under `execute`, which cannot send unwrapped blob transactions.
+- `type_4` now sizes the calldata so the floor also covers the authorization's top-frame charges. The transaction succeeds, and the test checks that the authority was delegated.
+- First run (EELS commit above): 3/6 passed. None of the failures was a client issue; they are fixed by the changes above.
 
 ```
 ============================= test session starts ==============================
 platform darwin -- Python 3.11.13, pytest-8.4.2, pluggy-1.6.0
 Start seed for EOA: *
 Generating fixtures for: Amsterdam
-execute ref: 0e5e8db25af8371453444d6c8778966a47d219b0
-Log file: logs/execute-remote-20261216-140245-main.log
+execute ref: 3efc24fc8e93fc5cbda33b637af0d7c5babd7895
+Log file: logs/execute-remote-20261217-070516-main.log
 rootdir: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs
 configfile: packages/testing/src/execution_testing/cli/pytest_commands/pytest_ini_files/pytest-execute.ini
 plugins: regex-0.2.0, html-4.1.1, xdist-3.8.0, json-report-1.5.0, metadata-3.1.1, cov-4.1.0, custom-report-1.0.1
- pytest-regex selected 6 tests to run for regex: .*
-collected 6 items
+ pytest-regex selected 5 tests to run for regex: .*
+collected 5 items
 
-tests/amsterdam/eip7976_increase_calldata_floor_cost/test_eip_mainnet.py . [1/6]
-F..FF                                                                     [6/6]
+tests/amsterdam/eip7976_increase_calldata_floor_cost/test_eip_mainnet.py . [1/5]
+..s.                                                                      [5/5]
 
 =============================== warnings summary ===============================
 .venv/lib/python3.11/site-packages/_pytest/config/__init__.py:812
@@ -429,12 +430,8 @@ F..FF                                                                     [6/6]
     self.import_plugin(arg, consider_entry_points=True)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-- Log file: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs/logs/execute-remote-20261216-140245-main.log -
-=========================== short test summary info ============================
-FAILED tests/amsterdam/eip7976_increase_calldata_floor_cost/test_eip_mainnet.py::test_eip_7976[fork_Amsterdam-state_test----type_0_unprotected]
-FAILED tests/amsterdam/eip7976_increase_calldata_floor_cost/test_eip_mainnet.py::test_eip_7976[fork_Amsterdam-state_test----type_3]
-FAILED tests/amsterdam/eip7976_increase_calldata_floor_cost/test_eip_mainnet.py::test_eip_7976[fork_Amsterdam-state_test----type_4]
-============== 3 failed, 3 passed, 1 warning in 177.97s (0:02:57) ==============
+- Log file: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs/logs/execute-remote-20261217-070516-main.log -
+============= 4 passed, 1 skipped, 1 warning in 147.86s (0:02:27) ==============
 ```
 
 ### - [EIP-7981: Increase Access List Cost](https://eips.ethereum.org/EIPS/eip-7981)
@@ -451,48 +448,49 @@ uv run execute remote --fork=Amsterdam -m mainnet tests/amsterdam/eip7981_increa
 
 #### Transaction Hashes
 
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-single_address_single_key]`: [0xadb9b5f358e54845ab245d51f5661f654488d41085a991678952379fd02944f4](https://hoodi.etherscan.io/tx/0xadb9b5f358e54845ab245d51f5661f654488d41085a991678952379fd02944f4)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-single_address_multiple_keys]`: [0xe134b914093c8ed14b61eaf2660e9c0fc45c72ecbc0e389954a924d298318d19](https://hoodi.etherscan.io/tx/0xe134b914093c8ed14b61eaf2660e9c0fc45c72ecbc0e389954a924d298318d19)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-multiple_addresses]`: [0x6936f5bd2c762330da2d1197594591d08084c1147031912db4e2eb09fbb7191a](https://hoodi.etherscan.io/tx/0x6936f5bd2c762330da2d1197594591d08084c1147031912db4e2eb09fbb7191a)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-realistic_address_and_keys]`: [0x6c2e5020036dd2ccf52e7e2b431bf77966b1c7d3ee121d2f78e75c2b13dd675f](https://hoodi.etherscan.io/tx/0x6c2e5020036dd2ccf52e7e2b431bf77966b1c7d3ee121d2f78e75c2b13dd675f)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-single_address_single_key]`: not sent: unwrapped blob transactions are not supported by `execute`
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-single_address_multiple_keys]`: not sent: unwrapped blob transactions are not supported by `execute`
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-multiple_addresses]`: not sent: unwrapped blob transactions are not supported by `execute`
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-realistic_address_and_keys]`: not sent: unwrapped blob transactions are not supported by `execute`
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-single_address_single_key]`: [0x8e99fda7d327b2f0515175005ee5ba87d671b1b07aa315c1ceb98dcd033a6995](https://hoodi.etherscan.io/tx/0x8e99fda7d327b2f0515175005ee5ba87d671b1b07aa315c1ceb98dcd033a6995)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-single_address_multiple_keys]`: [0x8f00fb53aba272f660c41e3fa8cb72074da7d07ce9cd15d48ba741ba89dd4d93](https://hoodi.etherscan.io/tx/0x8f00fb53aba272f660c41e3fa8cb72074da7d07ce9cd15d48ba741ba89dd4d93)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-multiple_addresses]`: [0x96d95678d5f57bf343dcfd9e90374f3d891c2cfea295c7ae0e586bd00b6e17f6](https://hoodi.etherscan.io/tx/0x96d95678d5f57bf343dcfd9e90374f3d891c2cfea295c7ae0e586bd00b6e17f6)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-realistic_address_and_keys]`: [0x5af47d538c78574a9398c93064d3a355036e948583db3a179c795c34791ebc1a](https://hoodi.etherscan.io/tx/0x5af47d538c78574a9398c93064d3a355036e948583db3a179c795c34791ebc1a)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-single_address_single_key]`: [0x9b6d2edc9f7809fb93b99bbdc771fa476bb60ae463d6deb9b3291000ca0c6fdf](https://hoodi.etherscan.io/tx/0x9b6d2edc9f7809fb93b99bbdc771fa476bb60ae463d6deb9b3291000ca0c6fdf)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-single_address_multiple_keys]`: [0x0720cb33bc6ffbcedbdb6e7735088bf21fedf924e333774df2deb9af066a5b29](https://hoodi.etherscan.io/tx/0x0720cb33bc6ffbcedbdb6e7735088bf21fedf924e333774df2deb9af066a5b29)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-multiple_addresses]`: [0xa54591e8088af38643d7e79906dc2eb4857a8a31af9920521215e879ef53dd02](https://hoodi.etherscan.io/tx/0xa54591e8088af38643d7e79906dc2eb4857a8a31af9920521215e879ef53dd02)
-- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-realistic_address_and_keys]`: [0x31da8845853e3400dda670b190577cc7fd0de4410b4616f780beba006174fac3](https://hoodi.etherscan.io/tx/0x31da8845853e3400dda670b190577cc7fd0de4410b4616f780beba006174fac3)
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_4-state_test--all_zero_bytes]`: [0xdf5bf1ef1c20f8c60868ca4361ca8701fa9a9373938aa613ed75cc2eaf1aef36](https://hoodi.etherscan.io/tx/0xdf5bf1ef1c20f8c60868ca4361ca8701fa9a9373938aa613ed75cc2eaf1aef36)
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_4-state_test--all_nonzero_bytes]`: [0x020947c695a5f1327541a3e20d00ada696fe9e75ae40f682cf4d72ad53400165](https://hoodi.etherscan.io/tx/0x020947c695a5f1327541a3e20d00ada696fe9e75ae40f682cf4d72ad53400165)
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_3-state_test--all_zero_bytes]`: not sent: unwrapped blob transactions are not supported by `execute`
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_3-state_test--all_nonzero_bytes]`: not sent: unwrapped blob transactions are not supported by `execute`
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_2-state_test--all_zero_bytes]`: [0x758cd448e7a6154e60c250035569caf99d1591238ab5d89c89ee81d2bb2be03c](https://hoodi.etherscan.io/tx/0x758cd448e7a6154e60c250035569caf99d1591238ab5d89c89ee81d2bb2be03c)
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_2-state_test--all_nonzero_bytes]`: [0x8494a817ccfeeea140279c0bb581fff9cc601ea156cf86054bb7067b9124490a](https://hoodi.etherscan.io/tx/0x8494a817ccfeeea140279c0bb581fff9cc601ea156cf86054bb7067b9124490a)
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_1-state_test--all_zero_bytes]`: [0x54bd2f72685aa02237107d0ff795b0e7e5f78debc542321c8f538ef1b8809b6f](https://hoodi.etherscan.io/tx/0x54bd2f72685aa02237107d0ff795b0e7e5f78debc542321c8f538ef1b8809b6f)
-- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_1-state_test--all_nonzero_bytes]`: [0x429730e9331d111ca230879f2d7843dd9966114facf13bb2037827d9c54773ff](https://hoodi.etherscan.io/tx/0x429730e9331d111ca230879f2d7843dd9966114facf13bb2037827d9c54773ff)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-single_address_single_key]`: [0x87d16d7f58c2706baa4d795f72513b5d22a4655d65f5baaf1b080b4bec34f03f](https://hoodi.etherscan.io/tx/0x87d16d7f58c2706baa4d795f72513b5d22a4655d65f5baaf1b080b4bec34f03f)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-single_address_multiple_keys]`: [0x856f457123ade3ec8a5f3c914f8e85cede240432d3583e990f9ec7117ed82429](https://hoodi.etherscan.io/tx/0x856f457123ade3ec8a5f3c914f8e85cede240432d3583e990f9ec7117ed82429)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-multiple_addresses]`: [0x4b57e843092c7e5ec008da965eb22c5fc17757f81f5ed9d1b31593b868d43a4f](https://hoodi.etherscan.io/tx/0x4b57e843092c7e5ec008da965eb22c5fc17757f81f5ed9d1b31593b868d43a4f)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_4-state_test-to_eoa-realistic_address_and_keys]`: [0xa902f363015ad234e714be95602ceec9466fd7ced58482971854fb85f2513bfc](https://hoodi.etherscan.io/tx/0xa902f363015ad234e714be95602ceec9466fd7ced58482971854fb85f2513bfc)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-single_address_single_key]`: skipped: unwrapped blob transactions are not supported by `execute`
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-single_address_multiple_keys]`: skipped: unwrapped blob transactions are not supported by `execute`
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-multiple_addresses]`: skipped: unwrapped blob transactions are not supported by `execute`
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-realistic_address_and_keys]`: skipped: unwrapped blob transactions are not supported by `execute`
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-single_address_single_key]`: [0x5a7e14e3e2510db4782eea978fab8b641f7f7f2966f0f1fb991301ce40ad0b8e](https://hoodi.etherscan.io/tx/0x5a7e14e3e2510db4782eea978fab8b641f7f7f2966f0f1fb991301ce40ad0b8e)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-single_address_multiple_keys]`: [0xf33714b5198c1aa7a56ed3a6b487d944b31950092bdc936320c8e4d2195e154b](https://hoodi.etherscan.io/tx/0xf33714b5198c1aa7a56ed3a6b487d944b31950092bdc936320c8e4d2195e154b)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-multiple_addresses]`: [0xdbb7667284fa6c2b8f24ab579cb1ff4091f2f94d68222e172dae780ae966ddc1](https://hoodi.etherscan.io/tx/0xdbb7667284fa6c2b8f24ab579cb1ff4091f2f94d68222e172dae780ae966ddc1)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_2-state_test-to_eoa-realistic_address_and_keys]`: [0xb92a1f8f4c3e4c4b5623aead3fce6a164ae50c445bdf0d19b975780b5076b760](https://hoodi.etherscan.io/tx/0xb92a1f8f4c3e4c4b5623aead3fce6a164ae50c445bdf0d19b975780b5076b760)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-single_address_single_key]`: [0x66522567b64b623b1a58af1018c41f4f20ab3410467e1c798173e98a3d2762ea](https://hoodi.etherscan.io/tx/0x66522567b64b623b1a58af1018c41f4f20ab3410467e1c798173e98a3d2762ea)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-single_address_multiple_keys]`: [0xb08cf37c0efa87aa4597bfb7528874e5e5aea60df20ddf09756d9d916acd884a](https://hoodi.etherscan.io/tx/0xb08cf37c0efa87aa4597bfb7528874e5e5aea60df20ddf09756d9d916acd884a)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-multiple_addresses]`: [0x7469b2718b7a4b0773b8b816e8b1dcd46f1c8dfcc81fb26f53f68b272f9979b9](https://hoodi.etherscan.io/tx/0x7469b2718b7a4b0773b8b816e8b1dcd46f1c8dfcc81fb26f53f68b272f9979b9)
+- `test_access_list_gas_cost[fork_Amsterdam-tx_type_1-state_test-to_eoa-realistic_address_and_keys]`: [0xc0312d4d8e5fa02ad36835c1a2f95354384320f45224724cc357109382d22cb2](https://hoodi.etherscan.io/tx/0xc0312d4d8e5fa02ad36835c1a2f95354384320f45224724cc357109382d22cb2)
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_4-state_test--all_zero_bytes]`: [0x9840e7535acda9abfd5d09d1c13af49a311f739c74a9744dfdc3a7ed638a81a2](https://hoodi.etherscan.io/tx/0x9840e7535acda9abfd5d09d1c13af49a311f739c74a9744dfdc3a7ed638a81a2)
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_4-state_test--all_nonzero_bytes]`: [0x7e219d477620d802bdd77e8be9b893612ad6e6ef5a2e9d905590d08dae48b60b](https://hoodi.etherscan.io/tx/0x7e219d477620d802bdd77e8be9b893612ad6e6ef5a2e9d905590d08dae48b60b)
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_3-state_test--all_zero_bytes]`: skipped: unwrapped blob transactions are not supported by `execute`
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_3-state_test--all_nonzero_bytes]`: skipped: unwrapped blob transactions are not supported by `execute`
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_2-state_test--all_zero_bytes]`: [0xb15e5ab0e19668d1dc89150a36a99e7692952a7634f418f2d57d5813bb96ae89](https://hoodi.etherscan.io/tx/0xb15e5ab0e19668d1dc89150a36a99e7692952a7634f418f2d57d5813bb96ae89)
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_2-state_test--all_nonzero_bytes]`: [0xeeb0a7033dbe76f26f8cc130b4c0d74c1e6f1dcdf4f5c403a63cde643b0980a9](https://hoodi.etherscan.io/tx/0xeeb0a7033dbe76f26f8cc130b4c0d74c1e6f1dcdf4f5c403a63cde643b0980a9)
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_1-state_test--all_zero_bytes]`: [0x9dc778a3737edc47a07fe88e16460c9353213a092fa6d7afeb7a257a201f6075](https://hoodi.etherscan.io/tx/0x9dc778a3737edc47a07fe88e16460c9353213a092fa6d7afeb7a257a201f6075)
+- `test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_1-state_test--all_nonzero_bytes]`: [0xf0738be8e69e8dec2c8fc6ac5f753930c620d86aa73fb1d136b7b0c8728e11e7](https://hoodi.etherscan.io/tx/0xf0738be8e69e8dec2c8fc6ac5f753930c620d86aa73fb1d136b7b0c8728e11e7)
 
 #### ETH Used
 
-0.012421 ETH
+0.019671 ETH
 
 #### Outcome
 
-⚠️ PARTIAL: 18/24 passed. None of the failures is a client issue:
+✅ PASS
 
-- All six failures are `tx_type_3`: `execute` rejects unwrapped blob transactions, and `with_all_tx_types` does not exclude type 3 for `execute`.
+- Re-run with the test fixes from [ethereum/execution-specs#4197](https://github.com/ethereum/execution-specs/pull/4197), including its review change that skips type 3 only under `execute`.
+- First run (EELS commit above): 18/24 passed. All six failures were type 3 transactions, which `execute` cannot send.
 
 ```
 ============================= test session starts ==============================
 platform darwin -- Python 3.11.13, pytest-8.4.2, pluggy-1.6.0
 Start seed for EOA: *
 Generating fixtures for: Amsterdam
-execute ref: 0e5e8db25af8371453444d6c8778966a47d219b0
-Log file: logs/execute-remote-20261216-140553-main.log
+execute ref: 3efc24fc8e93fc5cbda33b637af0d7c5babd7895
+Log file: logs/execute-remote-20261217-070750-main.log
 rootdir: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs
 configfile: packages/testing/src/execution_testing/cli/pytest_commands/pytest_ini_files/pytest-execute.ini
 plugins: regex-0.2.0, html-4.1.1, xdist-3.8.0, json-report-1.5.0, metadata-3.1.1, cov-4.1.0, custom-report-1.0.1
@@ -500,7 +498,7 @@ plugins: regex-0.2.0, html-4.1.1, xdist-3.8.0, json-report-1.5.0, metadata-3.1.1
 collected 24 items
 
 tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py . [ 1/24]
-...FFFF..........FF....                                                 [24/24]
+...ssss..........ss....                                                 [24/24]
 
 =============================== warnings summary ===============================
 .venv/lib/python3.11/site-packages/_pytest/config/__init__.py:812
@@ -508,15 +506,8 @@ tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py . [ 1/24]
     self.import_plugin(arg, consider_entry_points=True)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-- Log file: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs/logs/execute-remote-20261216-140553-main.log -
-=========================== short test summary info ============================
-FAILED tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py::test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-single_address_single_key]
-FAILED tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py::test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-single_address_multiple_keys]
-FAILED tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py::test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-multiple_addresses]
-FAILED tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py::test_access_list_gas_cost[fork_Amsterdam-tx_type_3-state_test-to_eoa-realistic_address_and_keys]
-FAILED tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py::test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_3-state_test--all_zero_bytes]
-FAILED tests/amsterdam/eip7981_increase_access_list_cost/test_eip_mainnet.py::test_access_list_data_cost_edge_cases[fork_Amsterdam-tx_type_3-state_test--all_nonzero_bytes]
-============= 6 failed, 18 passed, 1 warning in 573.32s (0:09:33) ==============
+- Log file: /Users/caijiacheng/Documents/Ethereum/eels-worktree/execution-specs/logs/execute-remote-20261217-070750-main.log -
+============= 18 passed, 6 skipped, 1 warning in 686.58s (0:11:26) =============
 ```
 
 ### - [EIP-7997: Deterministic Factory Contract](https://eips.ethereum.org/EIPS/eip-7997)
